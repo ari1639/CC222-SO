@@ -1,1 +1,1 @@
-# Apuntes del libro Silberschatz
+Apuntes de clase de SO y del libro Silberschatz
