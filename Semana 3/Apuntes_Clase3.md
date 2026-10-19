@@ -146,6 +146,10 @@
             + Fraccion de utilizacion Ci/Pi = 0.5 <=1
         + Un STR con M flujos es planificable si satisface:
         Sumatoria de i hasta m de Ci/Pi <= 1
+
+        > Su objetivo es la **supervivencia**. Ninguna tarea pierde su fecha limite. Los STR no son
+        comutadoras. Sons sistemas embebidos, diseñados para una tarea especifica y cerrada.
+
     + Planificacion con Hebras
         + Las hebras de un proceso comparten: segmetno de codigo, segmento de datos.
         + Por cada hebra tenemos, identificador, registros, pila.
@@ -162,6 +166,15 @@
         se salta a otro proceso. Cuando vuelva, seguira con la misma hebra.
         + Si la hebra no agota el quantum, el planificador de hebra puede saltar a otra
         hebra del mismo proceso.
+
+    > El so decide que procesos ocupan la CPU, cada proceso tiene una hebra, cada proceso
+    tiene un quantum, el planificador de hebras
+    distribuye este quantum para cada hebra (cada proceso crea sus propias hebras de forma
+    dinamica). Cada hebra hace una determinada instruccion (ocupa un tiempo en la CPU)
+    en ese tiempo repartido. Si se agota el quantum se hace un cambio de contexto a nivel 
+    de proceso. Luego se regresa al proceso y el planificador de hebras sabe en que hebra
+    se quedo, y asi hasta que cada hebra termine su tarea.
+
     + Planificador con multiprocesadores
         + CUando tenemos varios procesadores la planificacion se complica.
         + Asignar trabajos de distintas duraciones a varios procesadores de forma optima
