@@ -149,3 +149,98 @@ manera frecuente en cada momento.
         + **bit de refernecia**: Nos dice si la pagina se ha accedido recientemente
     + Aparte la MMU suele ofrecer bits para establecer permisos de acceso a cada pagina:
     **R|W|X|vali|modf|ref|Marco**
+
+    ## Algoritmo de la 2da oportunidad / del reloj
+    + FIFO + bit de referencia
+    + Cuando hay un fallo de pagina, recorremos los marcos en orden de llegada. Para cada pagina:
+        + Si REF=0, la escogemos como victima
+        + Si REF=1, le damos una segunda oportunidad: ponemos REF=0 y seguimos buscando
+        + Si llegamos al final de la lista, seguimos buscando desde el principio
+    + Si REF=1 en todas las paginas, degenera en un FIFO.
+
+    ## Aging
+    + Objetivo: Tener algo mas de informacion que un simple bit de refernecia.
+    + El SO va tomando muestras del bit de referencia a intervalos regulares. En cada muestreo pone a cero el bit.
+    + Para cada pagina, se guarda un historico de sus ultimos K valores. Esto fomra un numero binario
+    + Tomamos coom victima la pagina con el historico mas pequeño (esa pagina sera la menso recientemente
+    accedida)
+
+    ## Algoritmo LFU
+    + LFU = Least frecuently used
+    + Mantenemos un contador del numero de referencias
+    + Escogemos como victima la que tenga el valor mas bajo
+    + Implementacion costosa
+    + Evidencia empiria: mucho pero que LRU
+    + Ningun sistema real lo implementa
+
+    ## Aproximacion a LFU:NFU
+    + NFU = Not frequently used
+    + Mantenemos un contador de software por cada pagina.
+    + Periodicamente muestreamos los bit de referencia.
+    + Si para una pagina R=1, incrementamos su contador.
+    + Cuando hay un fallo de pagina, tomamos como victima la que tiene el contador mas bajo.
+    + Requiere que la MMU ofrezca el bit de referencia.
+
+# Asignacion de marcos
+
++ Es conveniente definir un sistema de reparto de los marcos fisicos a los procesos en ejecucion.
++ Todo proceso deberia tener una reserva minima de marcos.
++ ¿Como asignar los amrcos a los proceso?
+    + Todos los procesos por igual
+    + Reparto proporcional (por tampao y prioridad)
++ Reemplazo global o local
+    + Si hay un fallo de pagina, reemplazamos una pagina del mismo proceso que provoco el fallo, o de
+    cualquier proceso del sistema
+
+# Teoria del conjunto de trabajo (working set)
+
++ Si el sistema tiene un grado de multiprogramacion excesivo, puede ocurrir que se generen muchos fallos
+de pagina, porque ninguno de los procesos tiene "suficiente memoria para vivir tranquilo".
++ Ejemplo: Un proceso tiene un fallo de pagina y se le elige como victima la pagina de otro proceso que a
+su vez la necesita. Esto puede causar una reaccion en cadena que hace que todo el sisema este paginando
+continuamente.
++ Los sistemas primitivos se tropezaron con este problema y no se sabia muy bien como darle solucion.
+
+    ## Frecuencia de fallos de pagina (PFF)
+    + Tecnica indirecta para resolver la hiperpaginacion.
+    + Podemos establecer limites superiores e inferiores.
+    + Si la PFF de un proceso es muy baja, le quitamos paginas, si es muy alta, le damos paginas.
+    + Si la PFF global aumenta y no hay marcos libres, seleccionamos un proceso y lo suspendemos.
+        + Los marcos de pagina liberados se repartiran entre los proceso que tengan fallos de pagina
+        muy frecuentes.
+
+    ## Teoria del conjunto de trabajo (Peter Denning 1968-1970)
+    + Cada proceso trabaja en cada momento con unas zonas de codigo y datos bien delimitadas: la llamaremos
+    su **localidad**.
+    + La localidad va cambiando a medida que el proceso se ejecuta.
+    + Si un proceso tiene toda su localidad en MP, no genera fallos de pagina.
+    + No hace falta darle al proceso mas paginas de las que contiene su localidad actual.
+
+    ## Conjunto de trabajo (Working set,WS)
+    + Aproximacion a la localidad actual de un proceso.
+    + Es el conjunto de paginas con el que ha trabajado un proceso en un pasado reciente d:
+        WS(t,d)=paginas accedidas entre t y t-d
+    + Si d tiene el tamaño adecuado, es una fiel aproximacion de localidad actual.
+    + Otra forma de definirlo: Las paginas accedidas en los K ultimos accesos a memoria.
+
+    + ### Estimacion del WS
+    + Usamos una ventana temporal d
+    + Cada pagina tiena una marca de tiempo de "ultimo uso" = u
+    + Periodicamente revisamos los bits de refernecia. A las paginas con R=1 se lespone U=reloj actual y se
+    les vuelve a poner R=0
+    + El WS seran las paginas del proceso que cumplan U>=reloj actual-d
+
+    + ### Asignacion de marcos basada en WS
+    + Cada proceso recibe un numero de marcos igual al tamaño estimado de WS.
+    + Si la suma de los WS supera los marcos fisicos disponibles, el SO envia proesos a disco hasta que la
+    suma esta por debajo.
+    + Con eso se evita la hiperpaginacion.
+    + Cuando se reanuda un proceso que estabe en swap, hay que restituirle todo su WS.
+
+    ## Algoritmo WSClock: reemplazo de paginas basado en el WS
+    + Parecido al algoritmo de 2da oportunidad, pero con marcas de tiempo U.
+    + Si R=1, fijamos U=reloj actual, R=0 y seguimos buscando.
+    + Si R=0 y U>reloj - d -> seguimos buscando
+    + Si R=0 y U<reloj - d :
+        + Modificada=1 -> ordenamos guardarla en el disco y seguimos buscando
+        + Modificada =0 -> es la victima
